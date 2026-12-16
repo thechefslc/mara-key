@@ -1,0 +1,42 @@
+# Prometheus alert rules for Mara Key (load with rule_files: in prometheus.yml; check with
+# `promtool check rules mara-key-alerts.yml`). If your marquee is switched off with the cabinet,
+# leave MaraKeyDown out or give it a long `for`: every power-off would page you.
+groups:
+  - name: mara-key
+    rules:
+      - alert: MaraKeyDown
+        expr: up{job="mara-key"} == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Mara Key on {{ $labels.instance }} is not answering /metrics"
+
+      - alert: MaraKeyFallbackCard
+        expr: mara_key_renderer_fallback == 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Mara Key on {{ $labels.instance }} gave up on a scene and shows its built-in card"
+          description: "Bad art file or ffmpeg trouble: journalctl -u mara-key on the box."
+
+      - alert: MaraKeyRendererRestartLoop
+        expr: increase(mara_key_renderer_restarts_total[30m]) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "Mara Key renderer on {{ $labels.instance }} restarted {{ $value | printf \"%.0f\" }} times in 30 min (normally 0)"
+
+      - alert: MaraKeyWeatherStale
+        # only present when the built-in weather source is on; -1 = no good reading yet
+        expr: mara_key_weather_ok_age_seconds > 3 * 3600
+        for: 15m
+        labels: {severity: info}
+        annotations:
+          summary: "Mara Key on {{ $labels.instance }} has had no good weather reading for over 3 hours"
+
+      - alert: MaraKeyClockNotSynced
+        # 0 = not synced (a few minutes after boot is normal), -1 = unknown (not alerted)
+        expr: mara_key_clock_synced == 0
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "The clock on {{ $labels.instance }} is not NTP-synced: the clock overlay may be wrong"

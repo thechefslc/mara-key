@@ -1,0 +1,26 @@
+# Mara Key hook settings for Batocera. Read at every event, so a change works at once (no restart).
+# Lives at /userdata/system/mara-key/marquee.conf; install.sh never overwrites it.
+
+# The marquee's address: its name or IP and port (the same address as its web page).
+MARQUEE="http://marquee:8090"
+
+# Only if the marquee has an api.token set (in its config.toml): the same token here. Empty = none.
+TOKEN=""
+
+# What each EmulationStation screen shows on the marquee:
+#   idle            the idle scene (or widget / rotation) set on the marquee
+#   scene:<name>    that scene, looping, until the next game or event (e.g. scene:island-sundown)
+#   widget:<name>   that widget, same
+#   none            send nothing (the marquee keeps what it shows)
+#   system          system carousel only: the marquee of the system you're on (its own art, else a card with its
+#                   name, maker and year)
+#   match           screensaver only: the scene with the same name as the video playing (island-night.mp4 ->
+#                   island-night), the idle when there is none (needs install.sh --theme: the sync service)
+ON_GAME_LIST="game"      # moving through a game list: "game" = the marquee of the game you're on, or one of the above
+ON_SYSTEM_LIST="system"  # the system carousel
+ON_SCREENSAVER="idle"    # the screensaver starts
+ON_WAKE="clear"          # the screensaver ends: "clear" drops any scene or widget shown on top, "none" leaves it
+
+# High scores: "auto" sends the game's top score when hiscore.py and its rules are installed
+# (install.sh --hiscore), "off" never does.
+HISCORE="auto"

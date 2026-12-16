@@ -1,0 +1,112 @@
+#!/bin/bash
+# Mara Key screensaver sync for Batocera (a Batocera service): while EmulationStation's video screensaver plays
+# <name>.mp4 from your screensaver folder, the marquee shows its scene called <name>; a video without a scene of that
+# name gets the marquee's idle. Used when ON_SCREENSAVER="match" in /userdata/system/mara-key/marquee.conf.
+#
+# ES doesn't say which video it plays, but it opens the file: inotify sees the open, we check that ES really holds it,
+# then POST /v1/cue scene=<name> loop=true. When ES closes the video and holds none of the folder's files a moment
+# later, the screensaver is over: the cue is cleared (the screensaver-stop hook does the same).
+# Folder: ES's "custom video source" folder (Screensaver settings), else /userdata/screensaver.
+# Holidays: install.sh keeps every screensaver video (island-cay.mp4, island-cay@christmas.mp4, ...) in
+# /userdata/system/mara-key/loops and hard-links the right one into the folder under the plain name; once a minute
+# this asks the marquee which holiday is on (GET /v1/holidays: its calendar, Holidays card and preview) and swaps.
+# Marquee off or not answering: nothing changes.
+# Installed by install.sh as /userdata/system/services/mara_key_screensaver; on/off: batocera-services enable|disable
+# Log: /userdata/system/logs/mara-key-screensaver.log
+USERDATA="${USERDATA:-/userdata}"
+CONF="$USERDATA/system/mara-key/marquee.conf"
+ES_SETTINGS="$USERDATA/system/configs/emulationstation/es_settings.cfg"
+LOG="$USERDATA/system/logs/mara-key-screensaver.log"
+CUEMARK="${TMPDIR:-/tmp}/mara-key-hook.cue"
+STORE="$USERDATA/system/mara-key/loops"
+VIDEOS='mp4|mkv|avi|webm|mov|m4v'
+
+settings() {  # read on every video: a change to marquee.conf works at once
+    MARQUEE="http://marquee:8090"; ON_SCREENSAVER="idle"
+    [ -f "$CONF" ] && . "$CONF"
+    MARQUEE="${MARQUEE%/}"
+}
+
+video_dir() {
+    local d
+    d=$(sed -n 's/.*name="SlideshowScreenSaverVideoDir" value="\([^"]*\)".*/\1/p' "$ES_SETTINGS" 2>/dev/null)
+    echo "${d:-$USERDATA/screensaver}"
+}
+
+log() { echo "$(date '+%F %T') $*" >>"$LOG"; }
+
+es_holds() {  # $1 = a full path, or the folder ending in / (any file in it): is it open in EmulationStation?
+    local p
+    for p in $(pgrep -f "^emulationstation"); do
+        ls -l /proc/"$p"/fd 2>/dev/null | grep -qF -- "$1" && return 0
+    done
+    return 1
+}
+
+loop() {
+    local dir f ev last="" last_t=0 now name code held
+    dir=$(video_dir)
+    [ -d "$dir" ] || { log "no screensaver folder $dir: nothing to watch"; exit 0; }
+    log "watching $dir"
+    inotifywait -m -q -e open -e close_nowrite --format "%e %f" "$dir" | while read -r ev f; do
+        echo "$f" | grep -qiE "\.($VIDEOS)$" || continue
+        settings
+        [ "$ON_SCREENSAVER" = match ] || { last=""; continue; }
+        case "$ev" in
+            CLOSE*)
+                [ -n "$last" ] || continue               # no cue of ours is up
+                sleep 0.5                                # a swap opens the next video right away
+                es_holds "$dir/" && continue
+                curl -s -o /dev/null -m 3 --connect-timeout 1 ${TOKEN:+-H "Authorization: Bearer $TOKEN"} -X DELETE "$MARQUEE/v1/cue"; rm -f "$CUEMARK"
+                log "screensaver over: cue off"; last=""; continue ;;
+        esac
+        now=$(date +%s)
+        [ "$f" = "$last" ] && [ $((now - last_t)) -lt 5 ] && continue   # ES opens a file more than once
+        held=""
+        for _ in 1 2 3 4 5 6 7 8 9 10; do es_holds "$dir/$f" && { held=1; break; }; sleep 0.05; done
+        [ -n "$held" ] || continue
+        last="$f"; last_t=$now; name="${f%.*}"
+        code=$(curl -s -o /dev/null -w "%{http_code}" -m 3 --connect-timeout 1 ${TOKEN:+-H "Authorization: Bearer $TOKEN"} -X POST \
+               --data-urlencode "scene=$name" --data-urlencode "loop=true" "$MARQUEE/v1/cue")
+        case "$code" in
+            2*) touch "$CUEMARK"; log "$f -> scene $name" ;;
+            *)  [ -f "$CUEMARK" ] && curl -s -o /dev/null -m 3 --connect-timeout 1 ${TOKEN:+-H "Authorization: Bearer $TOKEN"} -X DELETE "$MARQUEE/v1/cue"
+                rm -f "$CUEMARK"
+                curl -s -o /dev/null -m 3 --connect-timeout 1 ${TOKEN:+-H "Authorization: Bearer $TOKEN"} -X POST "$MARQUEE/v1/idle"
+                log "$f -> no scene called $name on the marquee ($code): idle" ;;
+        esac
+        [ "$(wc -l <"$LOG")" -gt 500 ] && tail -n 200 "$LOG" >"$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+    done
+}
+
+season() {  # the holiday's version of each video, checked once a minute
+    local dir r hol f base want
+    while :; do
+        settings; dir=$(video_dir)
+        if [ -d "$STORE" ] && [ -d "$dir" ] && r=$(curl -sf -m 3 --connect-timeout 1 "$MARQUEE/v1/holidays"); then
+            hol=$(echo "$r" | sed -n 's/.*"now": *{[^}]*"name": *"\([a-z0-9]*\)".*/\1/p')
+            for f in "$STORE"/*.mp4; do
+                [ -f "$f" ] || continue
+                base=${f##*/}; case "$base" in *@*) continue ;; esac
+                want="$f"
+                [ -n "$hol" ] && [ -f "$STORE/${base%.mp4}@$hol.mp4" ] && want="$STORE/${base%.mp4}@$hol.mp4"
+                [ "$want" -ef "$dir/$base" ] && continue
+                # a new link, then a rename over the old name: a video ES is playing keeps playing
+                { ln -f "$want" "$dir/.$base.new" 2>/dev/null || cp -f "$want" "$dir/.$base.new"; } \
+                    && mv -f "$dir/.$base.new" "$dir/$base" && log "${want##*/} now plays as $base"
+            done
+        fi
+        sleep 60
+    done
+}
+
+case "$1" in
+    start)  pgrep -f "mara_key_screensaver loop" >/dev/null || (setsid "$0" loop </dev/null >/dev/null 2>&1 &)
+            pgrep -f "mara_key_screensaver season" >/dev/null || (setsid "$0" season </dev/null >/dev/null 2>&1 &) ;;
+    season) season ;;
+    stop)   pkill -f "mara_key_screensaver loop"; pkill -f "mara_key_screensaver season"
+            pkill -f "inotifywait -m -q -e open -e close_nowrite --format %e %f $(video_dir)" ;;
+    loop)   loop ;;
+    status) pgrep -f "mara_key_screensaver loop" >/dev/null && echo running || echo stopped ;;
+    *)      echo "usage: $0 start|stop|status" >&2; exit 2 ;;
+esac

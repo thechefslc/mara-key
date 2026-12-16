@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Mara Key islands: the loading screen. The lagoon, the name, a gold progress bar. (Also copied as splash.xml.) -->
+<theme>
+  <formatVersion>7</formatVersion>
+  <view name="splash">
+    <splash name="splash">
+      <backgroundColor>281650FF</backgroundColor>
+    </splash>
+    <image name="background">
+      <path>./art/bg-system.jpg</path>
+      <pos>0.5 0.5</pos>
+      <origin>0.5 0.5</origin>
+      <minSize>1 1</minSize>
+    </image>
+    <image name="island" extra="true">
+      <path>./art/islands/console.png</path>
+      <pos>0.5 0.62</pos>
+      <origin>0.5 0.5</origin>
+      <maxSize>0.42 0.4</maxSize>
+      <linearSmooth>true</linearSmooth>
+    </image>
+    <image name="title" extra="true">
+      <path>./art/title.png</path>
+      <pos>0.5 0.25</pos>
+      <origin>0.5 0.5</origin>
+      <maxSize>0.6 0.16</maxSize>
+      <linearSmooth>true</linearSmooth>
+    </image>
+    <image name="progressbar">
+      <origin>0 0</origin>
+      <pos>0.3 0.88</pos>
+      <size>0.4 0.012</size>
+      <color>281650C0</color>
+      <colorEnd>281650C0</colorEnd>
+    </image>
+    <image name="progressbar:active">
+      <color>F4C86EFF</color>
+      <colorEnd>F4C86EFF</colorEnd>
+    </image>
+    <text name="label">
+      <fontPath>./fonts/DejaVuSans.ttf</fontPath>
+      <color>FFF6E4FF</color>
+    </text>
+  </view>
+</theme>

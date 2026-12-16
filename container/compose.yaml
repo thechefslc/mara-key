@@ -1,0 +1,24 @@
+# Mara Key in a container: copy this next to empty config/ art/ state/ uploads/ pack/ folders, then `docker compose up -d`.
+# Any host folder works on the left side of a volume (a USB disk, a NAS mount, ...), e.g. /mnt/usb/marquees:/var/lib/mara-key/art.
+# Page: http://<this box>:8090. More: docs/CONTAINER.md.
+services:
+  mara-key:
+    image: ghcr.io/thechefslc/mara-key:latest
+    container_name: mara-key
+    restart: unless-stopped
+    devices:
+      - /dev/fb0:/dev/fb0            # the marquee screen (panel.device in config.toml)
+    ports:
+      - "8090:8090"                  # the API + page; add "8080:8080" if you turn on compat.port = 8080
+    environment:
+      TZ: Etc/UTC                    # your time zone, e.g. Europe/Berlin (the clock, holidays); or time.zone in config.toml
+    volumes:
+      - ./config:/etc/mara-key                 # config.toml (a stock one is written here on first start)
+      - ./art:/var/lib/mara-key/art            # your own art (scenes/, alerts/, <system>/<rom>.png ...)
+      - ./state:/var/lib/mara-key/state        # the page's settings, password, overlay picks
+      - ./uploads:/var/lib/mara-key/uploads    # art uploaded from the page
+      - ./pack:/var/lib/mara-key/pack          # marquee packs (rom- or title-named), read in place; the page's imports
+                                               # go into pack/imported/ only (add :ro and imports are off)
+    tmpfs:
+      - /run/mara-key                # standby pipes + overlay text files
+    stop_grace_period: 15s           # the shutdown screen is drawn on stop

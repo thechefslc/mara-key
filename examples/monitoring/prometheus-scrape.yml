@@ -1,0 +1,13 @@
+# Prometheus scrape job for Mara Key. Paste under `scrape_configs:` in prometheus.yml.
+# GET /metrics needs no login, even with api.token set. Change the address to your marquee box.
+scrape_configs:
+  - job_name: mara-key
+    scrape_interval: 30s
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['marquee.example.lan:8090']
+        labels: {instance: marquee}
+
+# Load the alert rules too (path relative to prometheus.yml):
+# rule_files:
+#   - mara-key-alerts.yml

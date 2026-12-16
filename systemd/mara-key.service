@@ -1,0 +1,55 @@
+[Unit]
+Description=Mara Key marquee player
+Documentation=https://github.com/thechefslc/mara-key
+After=network.target plymouth-quit.service
+Wants=network.target
+
+[Service]
+# SIGTERM to Mara Key only: it stops its own ffmpegs (no false "ffmpeg ended" warning); leftovers get SIGKILL
+KillMode=mixed
+Type=simple
+User=mara-key
+Group=mara-key
+SupplementaryGroups=video
+ExecStart=/usr/bin/python3 -m marakey --config /etc/mara-key/config.toml
+WorkingDirectory=/opt/mara-key
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=mara-key
+RuntimeDirectoryMode=0755
+# overlay picks (preset, show/hide, fed text) kept over a reboot. Only this sub-folder: systemd chowns a state
+# directory to the service user, and the art folder next to it belongs to whoever puts art there.
+StateDirectory=mara-key/state
+StateDirectoryMode=0750
+# shutdown screen is drawn on SIGTERM; give it time
+TimeoutStopSec=15
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+DeviceAllow=/dev/fb0 rw
+DevicePolicy=closed
+# nothing a marquee player needs: no capabilities, kernel or clock changes, namespaces, realtime, odd sockets
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

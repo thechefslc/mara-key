@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mara Key</title>
+<link rel="icon" href="/ui/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ui/style.css">
+<script src="/ui/app.js" defer></script>
+<script src="/ui/editor.js" defer></script>
+<script src="/ui/time.js" defer></script>
+<script src="/ui/settings.js" defer></script>
+<script src="/ui/art.js" defer></script>
+<script src="/ui/widgets.js" defer></script>
+<script src="/ui/holidays.js" defer></script>
+<script src="/ui/pack.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/ui/icon.svg" alt="" width="32" height="32"><div><h1>Mara Key</h1><span id="version" class="muted">marquee player</span></div></div>
+  <div class="who"><a href="/setup" class="setup-link" title="first steps + install the cabinet's hooks">Setup</a><span id="who" class="muted">checking…</span><button id="loginBtn" type="button">Log in</button></div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <a href="#now" data-tab="now">Now</a><a href="#overlays" data-tab="overlays">Overlays</a><a href="#widgets" data-tab="widgets">Widgets</a><a href="#art" data-tab="art">Art</a><a href="#settings" data-tab="settings">Settings</a><a href="#log" data-tab="log">Log</a>
+</nav>
+
+<main>
+  <section class="card live" data-hide-on="overlays">
+    <div class="card-head"><h2>Live view</h2>
+      <label class="toggle"><input type="checkbox" id="liveOn" checked> refresh every 2 s</label></div>
+    <div class="screen"><img id="shot" alt="What the marquee shows now"></div>
+    <p class="muted small" id="shotNote">Paused while this tab is hidden.</p>
+  </section>
+
+  <section class="card live" id="editor" data-tab="overlays">
+    <div class="card-head"><h2>Overlays</h2>
+      <span class="row-tight"><label class="inline">Preset <select id="edPreset" class="act"></select></label>
+      <button type="button" class="ghost small-btn" id="edToggle" aria-expanded="false">Edit overlays</button></span></div>
+    <div id="edBody" hidden>
+    <div class="stage" id="edStage"><img id="edShot" alt="The marquee, with a box over each overlay"><div id="edBoxes"></div></div>
+    <p class="muted small" id="edHint">Drag a box to move it: it snaps to the corners, edges and centre. Faded = not on
+      the layer showing now; dashed = switched off.</p>
+    <div class="chips ed-tabs" id="edTabs"></div>
+    <form id="edForm" class="ed-form" hidden>
+      <fieldset class="ed-where"><legend>Shows on</legend>
+        <div class="where" id="edWhere"></div>
+        <p class="muted small" id="edWhereNote"></p>
+      </fieldset>
+      <fieldset class="ed-pos"><legend>Position</legend>
+        <div class="grid3" id="edGrid"></div>
+        <div class="align-row"><span class="muted small">Grows from</span>
+          <span class="seg" id="edAlign"></span>
+          <button type="button" class="ghost small-btn" id="edCenterRow" title="middle of the screen, same height">Centre on its row</button></div>
+        <label>Margin <input type="number" id="edMargin" min="0" max="400" inputmode="numeric"></label>
+        <div class="xy"><label>x <input type="number" id="edX" inputmode="numeric"></label>
+          <label>y <input type="number" id="edY" inputmode="numeric"></label></div>
+      </fieldset>
+      <fieldset><legend>Text</legend>
+        <label>Size <span class="pair"><input type="range" id="edSize" min="8" max="200"><output id="edSizeOut"></output></span></label>
+        <label>Colour <input type="color" id="edColor"></label>
+        <label>Font <select id="edFont"></select></label>
+      </fieldset>
+      <fieldset id="edFmtClock" hidden><legend>Format</legend>
+        <label>Shows <select id="edFmtPick"></select></label>
+        <label>strftime format <input id="edFmt" autocomplete="off" spellcheck="false" maxlength="64"></label>
+        <p class="small">Sample: <b id="edFmtSample">…</b></p>
+      </fieldset>
+      <fieldset id="edFmtCd" hidden><legend>Countdown</legend>
+        <label>Counts to <select id="edCdMode">
+          <option value="timer">a timer I start</option>
+          <option value="once">a date + time</option>
+          <option value="yearly">the same day every year</option></select></label>
+        <div id="edCdOnce" class="xy" hidden><label>Date <input type="date" id="edCdDate"></label>
+          <label>Time <input type="time" id="edCdTime"></label></div>
+        <div id="edCdYearly" hidden>
+          <div class="xy"><label>Month <select id="edCdMonth"></select></label>
+            <label>Day <input type="number" id="edCdDay" min="1" max="31" inputmode="numeric"></label>
+            <label>Time <input type="time" id="edCdYTime"></label></div>
+          <div class="cd-chips" id="edCdYearChips"></div>
+        </div>
+        <div id="edCdTimer" hidden>
+          <label>Start it <select id="edCdHow">
+            <option value="len">for a length (back in …)</option>
+            <option value="at">until a time (back at …)</option></select></label>
+          <div id="edCdAtBox" hidden><div class="xy"><label>Back at <input type="time" id="edCdAt"></label>
+            <span class="muted small cd-at-left" id="edCdAtLeft"></span></div>
+            <div class="cd-chips" id="edCdAtChips"></div></div>
+          <div id="edCdLenBox"><div class="xy"><label>Hours <input type="number" id="edCdH" min="0" max="23" inputmode="numeric"></label>
+            <label>Min <input type="number" id="edCdM" min="0" max="59" inputmode="numeric"></label>
+            <label>Sec <input type="number" id="edCdS" min="0" max="59" inputmode="numeric"></label></div>
+          <div class="cd-chips" id="edCdLenChips"></div></div>
+          <div class="pair"><button type="button" class="act small-btn" id="edCdGo">Start now</button>
+            <span class="muted small" id="edCdRun"></span></div>
+        </div>
+        <p class="muted small">Saved as <code id="edCdTarget"></code></p>
+        <label>Text <input id="edCdTemplate" autocomplete="off" maxlength="120" placeholder="New Year in {left}"></label>
+        <label>Time left as <select id="edCdStyle">
+          <option value="auto">auto: 18 d 4 h, then 2:14:05, then 4:05</option>
+          <option value="hms">hours: 434:14:05</option>
+          <option value="dhm">18 d 4 h 12 min</option>
+          <option value="days">18 days</option></select></label>
+        <label>At zero show <input id="edCdEnd" autocomplete="off" maxlength="120" placeholder="(nothing)"></label>
+        <div class="xy"><label>for (s) <input type="number" id="edCdHold" min="0" max="86400" inputmode="numeric"></label>
+          <label>and fire alert <select id="edCdAlert"></select></label></div>
+        <p class="small">Sample: <b id="edCdSample">…</b></p>
+      </fieldset>
+      <fieldset><legend>Shadow + box</legend>
+        <label class="toggle"><input type="checkbox" id="edShadowOn"> shadow</label>
+        <span class="pair"><input type="color" id="edShadow"><input type="range" id="edShadowA" min="0" max="1" step="0.05" title="opacity"></span>
+        <label class="toggle"><input type="checkbox" id="edBoxOn"> box behind the text</label>
+        <span class="pair"><input type="color" id="edBox"><input type="range" id="edBoxA" min="0" max="1" step="0.05" title="opacity"></span>
+      </fieldset>
+      <fieldset><legend>This overlay</legend>
+        <label class="toggle"><input type="checkbox" id="edShow" class="act"> switched on</label>
+        <p class="muted small" id="edInfo"></p>
+        <button type="button" class="ghost small-btn act" id="edBase">Back to config.toml</button>
+      </fieldset>
+    </form>
+    <div class="row ed-actions">
+      <label class="toggle"><input type="checkbox" id="edAuto" checked> preview on the marquee as I go</label>
+      <span class="grow"></span>
+      <span id="edState" class="muted small"></span>
+      <button type="button" class="ghost act" id="edUndo">Undo changes</button>
+      <button type="button" class="act" id="edPreviewBtn">Preview</button>
+      <button type="button" class="act" id="edSave">Save</button>
+    </div>
+    </div>
+  </section>
+
+  <section class="card" data-tab="now">
+    <div class="card-head"><h2>On screen</h2><span id="uptime" class="muted small"></span></div>
+    <ol class="layers" id="layers">
+      <li data-layer="alert"><b>Alert</b><span></span><button type="button" class="act small-btn" data-do="alert-clear">Clear</button></li>
+      <li data-layer="cue"><b>Cue</b><span></span><button type="button" class="act small-btn" data-do="cue-clear">Clear</button></li>
+      <li data-layer="game"><b>Game</b><span></span><button type="button" class="act small-btn" data-do="idle">Back to idle</button></li>
+      <li data-layer="idle"><b>Idle</b><span></span></li>
+    </ol>
+    <dl class="stats" id="stats"></dl>
+  </section>
+
+  <section class="card" id="timeCard" data-tab="overlays">
+    <div class="card-head"><h2>Time</h2><span id="tmNow" class="muted small"></span></div>
+    <p id="tmSync" class="small"></p>
+    <div class="tm-split"><div>
+    <form id="tmForm" class="tm-form">
+      <label>Time zone <select id="tmZone"></select></label>
+      <label class="toggle"><input type="checkbox" id="tmHide"> hide clocks + countdowns until the clock is synced</label>
+      <label>While hidden show <input id="tmText" maxlength="32" placeholder="(nothing)" autocomplete="off"></label>
+      <div class="row end"><button type="submit" class="act" id="tmSave">Save time settings</button></div>
+    </form>
+    </div><div>
+    <h3 class="sub" id="cdHead" hidden>Countdowns</h3>
+    <ul class="countdowns" id="countdowns"></ul>
+    </div></div>
+  </section>
+
+  <section class="card scenes-card" data-tab="now">
+    <div class="card-head"><h2>Scenes</h2><button type="button" class="act ghost" id="resetBtn">Reset page changes</button></div>
+    <p class="muted small">Idle = what plays when nothing else is on (saved, survives a restart). Play = once as a cue, then back.</p>
+    <ul class="scenes" id="scenes"></ul>
+    <p class="muted small" id="settingsNote"></p>
+  </section>
+
+  <section class="card wide" id="widgetsCard" data-tab="widgets">
+    <div class="card-head"><h2>Widgets</h2><button type="button" class="act" id="wgNew">New widget</button></div>
+    <p class="muted small">A widget = a background (a colour, a fade, a scene or a list of scenes) with overlays on it, e.g. a big clock.
+      Play = as a cue now; Set as idle = what shows when nothing else is on.</p>
+    <ul class="scenes wg-list" id="wgList"></ul>
+    <div id="wgGallery" class="wg-editor" hidden></div>
+    <div id="wgEditor" class="wg-editor" hidden></div>
+    <h3 class="sub">Rotation</h3>
+    <p class="muted small">The idle screen takes turns through these. It pauses while a game, alert or cue is on and carries on where it was.</p>
+    <ol class="wg-rot" id="rotList"></ol>
+    <p class="muted small" id="rotNote"></p>
+    <div class="row end">
+      <button type="button" class="act ghost" id="rotRestart">Restart</button>
+      <button type="button" class="act ghost" id="rotAdd">Add</button>
+      <button type="button" class="act" id="rotSave">Save rotation</button>
+    </div>
+  </section>
+
+  <section class="card" data-tab="now">
+    <h2>Tests</h2>
+    <form id="gameForm" class="row">
+      <label>System <select id="sys" required></select></label>
+      <label class="grow">Game <input id="rom" list="roms" required autocomplete="off" placeholder="type to search"></label>
+      <datalist id="roms"></datalist>
+      <button type="submit" class="act">Show marquee</button>
+    </form>
+    <form id="alertForm" class="row">
+      <label class="grow">Alert <select id="alert" required></select></label>
+      <label>Hold (s) <input id="hold" type="number" min="1" max="86400" value="10" inputmode="numeric"></label>
+      <button type="submit" class="act">Fire alert</button>
+    </form>
+    <div class="row">
+      <button type="button" class="act ghost" data-do="alert-clear">Clear alert</button>
+      <button type="button" class="act ghost" data-do="cue-clear">Clear cue</button>
+      <button type="button" class="act ghost" data-do="idle">Back to idle</button>
+    </div>
+  </section>
+
+  <section class="card wide" id="artCard" data-tab="art">
+    <div class="card-head"><h2>Art</h2><span id="artSummary" class="muted small"></span></div>
+    <p id="arUp" class="small"></p>
+    <div class="ar-upload">
+      <label class="ar-drop" id="arDrop"><input type="file" id="arPick" accept="image/*,video/*,.mkv,.webm"><span id="arFile"></span></label>
+      <div class="ar-form">
+        <label>Goes in <select id="arKind">
+          <option value="scene">scenes (idle / cues)</option>
+          <option value="alert">alerts (shutdown, notices)</option>
+          <option value="game">a game's marquee</option></select></label>
+        <label id="arSysRow" hidden>System <input id="arSystem" list="arSystems" autocomplete="off" spellcheck="false" placeholder="fbneo, mame, snes …"></label>
+        <datalist id="arSystems"></datalist>
+        <label>Name <input id="arName" autocomplete="off" spellcheck="false" placeholder="name (a game: its ROM name, e.g. sf2)"></label>
+        <label id="arHolRow">For a holiday <select id="arHoliday"><option value="">no, all year</option></select>
+          <small class="muted">a holiday version: give it the name of the scene/alert it stands in for (e.g. island-cay)</small></label>
+        <div class="row end"><progress id="arBar" max="1" hidden></progress><button type="button" class="act" id="arGo">Upload</button></div>
+      </div>
+    </div>
+    <div class="row ar-head"><div class="chips ed-tabs" id="arTabs"></div><span class="grow"></span>
+      <input id="arFilter" type="search" placeholder="filter" autocomplete="off">
+      <button type="button" class="ghost small-btn" id="arClearMissing" hidden>Clear list</button></div>
+    <ul class="ar-list" id="arList"></ul>
+    <ul class="chips" id="systems" hidden></ul>
+  </section>
+
+  <section class="card wide" id="packCard" data-tab="art">
+    <div class="card-head"><h2>Marquee pack</h2><span id="pkSummary" class="muted small"></span></div>
+    <p class="muted small">Got a folder of marquee pictures named by rom ("005 (MAME).jpg") or by game title? Copy it (any
+      layout, subfolders are fine) into <code id="pkFolder"></code> on this box and switch this on. Mara Key reads it in
+      place and matches each game by its rom name, else by its title (the cabinet's hook sends it when a game is
+      picked). Your own marquees always win.
+      Check the matches below and fix any that are wrong. Or paste a download link to a pack you may use: it is
+      downloaded and unpacked into its own folder (pictures and videos only).</p>
+    <form id="pkForm" class="row">
+      <label class="toggle"><input type="checkbox" id="pkOn"> Use the pack</label>
+      <label class="grow">Systems <input id="pkSystems" autocomplete="off" spellcheck="false"
+        placeholder="empty = every arcade system (fbneo, mame, neogeo …)"></label>
+      <button type="button" class="act ghost" id="pkRescan">Rescan folder</button>
+      <button type="submit" class="act" id="pkSave">Save</button>
+    </form>
+    <p class="err small" id="pkErr"></p>
+    <div id="pkImp" hidden>
+      <form id="pkImpForm" class="row">
+        <label class="grow">Import from a link <input id="pkImpUrl" type="url" autocomplete="off" spellcheck="false"
+          placeholder="paste a link: a .zip, one picture/video, or an archive.org item page"></label>
+        <button type="submit" class="act" id="pkImpGo">Import</button>
+        <button type="button" class="act ghost" id="pkImpCancel" hidden>Cancel</button>
+      </form>
+      <p class="small" id="pkImpState"></p>
+      <ul class="ar-list pk-imp" id="pkImpChoices"></ul>
+      <ul class="ar-list pk-imp" id="pkImported"></ul>
+    </div>
+    <div class="row ar-head"><div class="chips ed-tabs" id="pkTabs"></div><span class="grow"></span>
+      <input id="pkFilter" type="search" placeholder="filter" autocomplete="off"></div>
+    <ul class="ar-list pk-list" id="pkList"></ul>
+  </section>
+
+  <section class="card wide" id="holidaysCard" data-tab="settings">
+    <div class="card-head"><h2>Holidays</h2><span id="hoNow" class="muted small"></span></div>
+    <p class="muted small">Small holiday touches on the island scenes (fairy lights at Christmas, a pumpkin at Halloween, ...).
+      While a holiday is on, each scene plays its holiday version when it has one. Dates = the box's own date.</p>
+    <form id="hoForm">
+      <label class="toggle"><input type="checkbox" id="hoOn"> Holiday versions of the scenes</label>
+      <ul class="scenes ho-list" id="hoList"></ul>
+      <div class="row ho-add"><label class="grow">Your own holiday <input id="hoAddTitle" maxlength="40" placeholder="e.g. Game day" autocomplete="off"></label>
+        <label>from <input id="hoAddFrom" maxlength="5" placeholder="MM-DD" inputmode="numeric"></label>
+        <label>to <input id="hoAddTo" maxlength="5" placeholder="MM-DD" inputmode="numeric"></label>
+        <button type="button" class="act ghost" id="hoAddGo">Add</button></div>
+      <p class="muted small">Your own holidays come with no pictures: upload a scene or alert on the Art card with
+        "For a holiday" set, named like the one it stands in for (island-cay, shutdown, ...).</p>
+      <p class="err small" id="hoErr"></p>
+      <div class="row end"><button type="button" class="act ghost" id="hoReset">Back to the built-in dates</button>
+        <button type="submit" class="act" id="hoSave">Save holidays</button></div>
+    </form>
+  </section>
+
+  <section class="card wide" id="settingsCard" data-tab="settings">
+    <div class="card-head"><h2>Settings</h2><span class="muted small">saved on top of config.toml; "use config.toml" drops a change</span></div>
+    <p class="small">First steps and the cabinet's hooks: the <a href="/setup">setup page</a>.</p>
+    <div id="sfForms"></div>
+    <div id="ssBox" class="ss-box"></div>
+  </section>
+
+  <section class="card wide" data-tab="log">
+    <div class="card-head"><h2>Log</h2><button type="button" id="logBtn" class="ghost">Refresh</button></div>
+    <pre id="log" class="log"></pre>
+  </section>
+</main>
+
+<dialog id="loginDlg">
+  <form id="loginForm" method="dialog">
+    <h2>Log in</h2>
+    <p class="muted small">Looking is open to everyone on the network; changes need the password.</p>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="password" required>
+    <p id="loginErr" class="err small"></p>
+    <div class="row end"><button type="button" class="ghost" id="loginCancel">Cancel</button><button type="submit" class="act-ok">Log in</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast" hidden></div>
+</body>
+</html>

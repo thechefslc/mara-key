@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mara Key setup</title>
+<link rel="icon" href="/ui/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ui/style.css">
+<script src="/ui/setup.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/ui/icon.svg" alt="" width="32" height="32"><div><h1>Mara Key setup</h1><a class="muted" href="/">← the marquee page</a></div></div>
+  <div class="who"><span id="who" class="muted">checking…</span><button id="loginBtn" type="button">Log in</button></div>
+</header>
+
+<main class="setup">
+  <section class="card step" id="stPw">
+    <h2><span class="tick" id="tkPw">1</span> Password</h2>
+    <p id="pwText" class="small">…</p>
+  </section>
+
+  <section class="card step">
+    <h2><span class="tick" id="tkTime">2</span> Time</h2>
+    <p id="timeText" class="small">…</p>
+    <div class="row-tight"><label class="inline">Time zone <select id="zone" class="need"></select></label>
+      <button type="button" id="zoneSave" class="need">Save</button></div>
+  </section>
+
+  <section class="card step">
+    <h2><span class="tick" id="tkIdle">3</span> Idle screen</h2>
+    <p class="small muted">What the marquee shows while no game is picked. Make widgets (clocks, weather) and rotations
+      on the <a href="/#widgets">marquee page</a>.</p>
+    <p id="idleText" class="small">…</p>
+    <div class="row-tight"><select id="idlePick" class="need"></select>
+      <button type="button" id="idleSave" class="need">Use it</button></div>
+  </section>
+
+  <section class="card step wide" id="cab">
+    <h2><span class="tick" id="tkCab">4</span> Your cabinet (Batocera)</h2>
+    <p class="small muted">Hooks on the cabinet tell the marquee which game you're on, when a game starts and when the
+      screensaver runs. Everything goes in the cabinet's <code>/userdata</code>; no reboot. The first install
+      restarts EmulationStation once (not while a game runs).</p>
+    <p id="cabHeard" class="heard small">…</p>
+    <div class="row-tight wrap">
+      <label class="inline">This marquee, as the cabinet reaches it <input id="url" size="28" spellcheck="false"></label>
+      <label class="inline"><input type="checkbox" id="optHi"> high scores</label>
+      <label class="inline"><input type="checkbox" id="optIslands"> island sample (sundown while the screensaver runs)</label>
+    </div>
+    <div class="two">
+      <div>
+        <h3>Paste on the cabinet</h3>
+        <p class="small muted">On Batocera: F4 then Alt+F2 for a terminal, or ssh in (root / linux), then:</p>
+        <pre class="line" id="oneLine"></pre>
+        <button type="button" class="ghost small-btn" id="copyLine">Copy</button>
+        <p class="small muted">Remove later: the same line with <code>uninstall</code> at the end instead of the options.</p>
+      </div>
+      <div>
+        <h3>Or let the marquee do it</h3>
+        <p class="small muted">Over ssh. The password is used once, never saved.</p>
+        <form id="cabForm" class="stack">
+          <label>Cabinet <input id="cabHost" value="batocera" spellcheck="false" autocomplete="off"></label>
+          <label>User <input id="cabUser" value="root" spellcheck="false" autocomplete="off"></label>
+          <label>Password <input type="password" id="cabPw" placeholder="Batocera's default: linux" autocomplete="off"></label>
+          <div class="row-tight"><button type="submit" id="cabInstall" class="need">Install</button>
+            <button type="button" id="cabRemove" class="ghost need">Remove</button>
+            <span class="muted small" id="cabBusy"></span></div>
+        </form>
+      </div>
+    </div>
+    <pre class="log" id="cabOut" hidden></pre>
+  </section>
+
+  <section class="card step wide">
+    <h2><span class="tick">5</span> More, when you like</h2>
+    <ul class="small">
+      <li><a href="/#art">Art</a>: upload your marquees; the Missing list shows games that had none.</li>
+      <li><a href="/#overlays">Overlays</a>: clock, date, weather, high score; where each shows (idle, games, system art, cues, alerts).</li>
+      <li><a href="/#widgets">Widgets</a>: ready-made clocks, forecasts and countdowns for the idle screen.</li>
+      <li><a href="/#settings">Settings</a>: built-in weather (off until you set a place), game timing, the panel.</li>
+    </ul>
+  </section>
+</main>
+
+<dialog id="loginDlg">
+  <form id="loginForm" method="dialog">
+    <h2>Log in</h2>
+    <p class="muted small">Looking is open to everyone on the network; changes need the password.</p>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="password" required>
+    <p id="loginErr" class="err small"></p>
+    <div class="row end"><button type="button" class="ghost" id="loginCancel">Cancel</button><button type="submit" class="act-ok">Log in</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast" hidden></div>
+</body>
+</html>

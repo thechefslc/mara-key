@@ -1,0 +1,201 @@
+# Mara Key example config -> /etc/mara-key/config.toml
+# Every key has a default (docs/CONFIG.md); delete what you don't change.
+
+[panel]
+device = "/dev/fb0"
+width = 1920
+height = 360
+x = 0
+y = 0
+
+[output]
+max_fps = 30
+fit = "fill"
+
+[art]
+root = "/var/lib/mara-key/art"
+# uploads = "/var/lib/mara-key/uploads"   # the web page's uploads (same layout as root, used first); "" = off.
+#                                         # Changed it? Run install.sh again: it lets the service write there.
+# max_upload_mb = 500
+
+[idle]
+scene = "island-cay"       # art/scenes/island-cay.mp4; others: island-chart, island-night, island-sundown, default (test card)
+# The idle screen takes turns through these (wins over scene). Turns that can't show are skipped: a missing scene,
+# or a weather widget while [weather] is off. Delete rotation to stay on the scene above.
+rotation = [
+  { scene = "island-cay", s = 30 },
+  { widget = "island-clock", s = 20 },
+  { scene = "island-chart", s = 30 },
+  { widget = "island-night-weather", s = 20 },
+  { scene = "island-sundown", s = 30 },
+  { widget = "island-chart-forecast", s = 20 },
+  { scene = "island-night", s = 30 },
+]
+
+[shutdown]
+scene = "shutdown"         # art/alerts/shutdown.* drawn when the service stops; "" = leave the screen as is
+
+[time]
+zone = ""                  # e.g. "America/New_York"; empty = the box's own time zone
+hide_unsynced = true       # clocks + countdowns hide until the box's clock is synced (NTP), not 1970 after a power cut
+unsynced_text = ""         # shown instead while hidden, e.g. "--:--"
+
+[[overlay]]
+id = "clock"
+clock = "%H:%M"            # strftime format: %-I:%M %p = 12 h "1:05 PM", %H:%M:%S = with seconds
+font = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+size = 44
+color = "#FFFFFF"
+pos = "top-right"          # top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right
+margin = 24                # or x/y as drawtext formulas instead of pos, e.g. x = "w-tw-24", y = "20"
+shadow = "#000000@0.6"
+on = ["idle", "cue"]       # where it shows: idle, game, system, cue, alert (game marquees stay clean)
+
+[[overlay]]
+id = "date"
+clock = "%a %-d %b"        # "Sun 13 Dec" (day and month names are English: ffmpeg doesn't use the box's language)
+font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+size = 30
+color = "#FFFFFF"
+pos = "top-left"
+margin = 24
+shadow = "#000000@0.6"
+on = ["idle", "cue"]
+
+# Countdown: to a date ("YYYY-MM-DD HH:MM"), every year ("MM-DD HH:MM"), or "timer" = started from the page or
+# POST /v1/countdown/<id>?minutes=5. Mara Key writes its text once a second (no ffmpeg restart).
+[[overlay]]
+id = "newyear"
+countdown = "01-01 00:00"
+template = "New Year in {left}"
+style = "auto"             # auto: 18 d 4 h -> 2:14:05 -> 4:05 | hms | dhm | days
+end_text = "Happy New Year!"
+end_hold = 60              # seconds the end text shows; end_alert = "name" also fires alerts/<name> once
+font = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+size = 40
+color = "#FFFFFF"
+pos = "bottom"
+margin = 20
+shadow = "#000000@0.6"
+on = ["idle", "cue"]
+
+# Weather: fed by the built-in source ([weather] at the end, off by default) or pushed in from outside (Home Assistant,
+# a script): PUT /v1/overlay/weather {"icon": "snowy", "text": "-3°"}. No update for max_age seconds = it hides itself.
+[[overlay]]
+id = "weather"
+file = true
+max_age = 3600
+font = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+size = 40
+color = "#FFFFFF"
+pos = "bottom-right"
+margin = 24
+shadow = "#000000@0.6"
+on = ["idle", "cue"]
+[overlay.icons]            # icon name -> symbol drawn before the text; names = Home Assistant weather states
+sunny = "☀"
+clear-night = "☾"
+partlycloudy = "☁"
+cloudy = "☁"
+fog = "≋"
+rainy = "☂"
+pouring = "☂"
+snowy = "❄"
+snowy-rainy = "❄"
+hail = "❄"
+lightning = "⚡"
+lightning-rainy = "⚡"
+windy = "≋"
+windy-variant = "≋"
+exceptional = "⚡"
+
+# Presets: switch with POST /v1/overlays/preset?name=..., or one overlay with POST /v1/overlay/<id>/show|hide.
+# The first one is the default; the pick is kept over a reboot. A table form can also move overlays:
+#   [presets.clock-left]
+#   on = ["clock"]
+#   place.clock = { pos = "top-left" }
+[presets]
+clock = ["clock"]
+clock-weather = ["clock", "weather"]
+clock-date = ["clock", "date"]
+new-year = ["clock", "newyear"]
+clean = []
+
+# Widgets (docs/CONFIG.md "Widgets"): a background (colour, fade, scene or list of scenes) + overlays, placed for
+# this widget only. Use one as the idle screen (idle.widget), in idle.rotation, or as a cue.
+# On the island backgrounds (default art: scenes/bg-lagoon, bg-night, bg-chart), used by the idle rotation above.
+[widgets.island-clock]
+scene = "bg-lagoon"
+items = [
+  { clock = "%H:%M", size = 180, x = "(w-tw)/2", y = "30", color = "#F3EAD3", shadow = "#000000@0.45" },
+  { clock = "%A %-d %B", size = 50, x = "(w-tw)/2", y = "h-th-34", color = "#F3EAD3", shadow = "#000000@0.45" },
+]
+
+[widgets.island-night-weather]  # needs [weather] on (skipped in the rotation without it)
+scene = "bg-night"
+items = [
+  { clock = "%H:%M", size = 190, x = "w*0.36-tw/2", y = "(h-th)/2", color = "#F3EAD3", shadow = "#000000@0.45" },
+  { forecast = "now", entry = "{icon} {temp}°", size = 110, x = "w*0.68-tw/2", y = "60", color = "#F3EAD3", shadow = "#000000@0.45" },
+  { forecast = "now", entry = "{cond}", size = 44, x = "w*0.68-tw/2", y = "h-th-70", color = "#CDB8F0", shadow = "#000000@0.45" },
+]
+
+[widgets.island-chart-forecast] # needs [weather] on
+scene = "bg-chart"
+items = [
+  { forecast = "daily", start = 0, entry = "{day}", size = 54, x = "w*0.3000-tw/2", y = "30", color = "#D9AB45", shadow = "#000000@0.45" },
+  { forecast = "daily", start = 0, entry = "{icon}", size = 102, x = "w*0.3000-tw/2", y = "(h-th)/2", color = "#F3EAD3", shadow = "#000000@0.45" },
+  { forecast = "daily", start = 0, entry = "{hi}° / {lo}°", size = 54, x = "w*0.3000-tw/2", y = "h-th-30", color = "#F3EAD3", shadow = "#000000@0.45" },
+  { forecast = "daily", start = 1, entry = "{day}", size = 54, x = "w*0.5000-tw/2", y = "30", color = "#D9AB45", shadow = "#000000@0.45" },
+  { forecast = "daily", start = 1, entry = "{icon}", size = 102, x = "w*0.5000-tw/2", y = "(h-th)/2", color = "#F3EAD3", shadow = "#000000@0.45" },
+  { forecast = "daily", start = 1, entry = "{hi}° / {lo}°", size = 54, x = "w*0.5000-tw/2", y = "h-th-30", color = "#F3EAD3", shadow = "#000000@0.45" },
+  { forecast = "daily", start = 2, entry = "{day}", size = 54, x = "w*0.7000-tw/2", y = "30", color = "#D9AB45", shadow = "#000000@0.45" },
+  { forecast = "daily", start = 2, entry = "{icon}", size = 102, x = "w*0.7000-tw/2", y = "(h-th)/2", color = "#F3EAD3", shadow = "#000000@0.45" },
+  { forecast = "daily", start = 2, entry = "{hi}° / {lo}°", size = 54, x = "w*0.7000-tw/2", y = "h-th-30", color = "#F3EAD3", shadow = "#000000@0.45" },
+]
+
+[widgets.big-clock]
+color = "#2B1B3D"
+gradient = "#5B3A8C"
+overlays = ["clock", "date"]
+place.clock = { pos = "center", size = 160 }
+place.date = { pos = "bottom", size = 36 }
+
+[widgets.weather-card]
+color = "#1F4E5F"
+gradient = "#2F8F89"
+direction = "vertical"
+overlays = ["weather", "clock"]
+place.weather = { pos = "center", size = 110 }
+place.clock = { pos = "top-right" }
+
+[widgets.three-days]        # a widget's own items: no [[overlay]] needed (forecasts need [weather] on)
+color = "#2B1B3D"
+gradient = "#1F5E66"
+items = [
+  { forecast = "now", entry = "{icon} {temp}°", pos = "left", size = 120 },
+  { forecast = "daily", entry = "{day}  {icon}  {hi}° / {lo}°", start = 0, count = 3, sep = "\n", pos = "right", size = 50, text_align = "right" },
+]
+
+[widgets.countdown]
+color = "#2B1B3D"
+overlays = ["newyear"]
+place.newyear = { pos = "center", size = 90 }
+
+[widgets.jukebox]
+scenes = ["island-cay", "island-night", "island-sundown"]
+shuffle = true
+overlays = ["clock"]
+
+# Built-in weather (docs/weather.md). Off ("") = Mara Key never fetches anything. Your location lives only here.
+# open-meteo: free for non-commercial use, nothing else to set. met-norway: any use, but set contact (your email or
+# site, sent in the User-Agent) and terms_accepted = true after reading https://api.met.no/doc/TermsOfService
+[weather]
+provider = ""
+overlay = "weather"
+latitude = 0.0
+longitude = 0.0
+units = "c"                # c | f
+refresh_min = 15
+template = "{temp}°"       # {temp}, {unit}
+contact = ""
+terms_accepted = false
