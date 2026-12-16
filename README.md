@@ -1,5 +1,7 @@
 # Mara Key
 
+![The four scenes it comes with: a palm island by day, a purple sunset with a sailboat, a moonlit island with a hammock, and a sea chart with a red X](docs/img/scenes.webp)
+
 An open-source player for LCD arcade marquees. It loops your idle scene, switches to a game's marquee when the cabinet
 says so, draws a clock, weather or the game's high score on top, and takes cues so the marquee and the cabinet's
 screen can tell one story. One small Python service plus ffmpeg, writing straight to the framebuffer.
@@ -36,6 +38,34 @@ the same few URLs the stock frontend hooks call, so existing hooks keep working.
 | No-battery boxes | clocks and countdowns stay hidden until NTP has set the time, so a cold boot never shows 1970; the installer offers to turn on time sync |
 | Status | `/v1/status`, a live `/v1/screenshot.jpg`, Prometheus `/metrics` |
 
+## Screenshots
+
+**The web page**, served by the marquee itself: live view, what's on screen, scenes and test buttons. It works on a phone too.
+
+![The web page on a computer: a live view of the marquee with a big clock, and cards for what's on screen, the scenes and test buttons](docs/img/page.webp)
+
+**The overlay editor:** drag the clock, date, weather or countdown where you want it.
+
+![The overlay editor: the marquee with a draggable box per overlay, and settings for position, text, format and shadow](docs/img/page-overlays.webp)
+
+**Widgets:** clocks, forecasts and countdowns as whole screens.
+
+![Six widgets: clocks with and without weather, a three-day forecast and a countdown to Christmas](docs/img/widgets.webp)
+
+**Holidays:** small touches that come and go by date.
+
+![The scenes on holidays: a pumpkin for Halloween, fairy lights for Christmas, a heart-shaped cloud for Valentine's, a shamrock for St Patrick's](docs/img/holidays.webp)
+
+**The two Batocera themes** for the cabinet's own screen, Islands and Charted.
+
+![Two Batocera themes: Islands with an arcade cabinet on a palm island, Charted with a controller on a night-blue sea chart](docs/img/themes.webp)
+
+<details><summary>The web page on a phone</summary>
+
+![The web page on a phone](docs/img/page-phone.webp)
+
+</details>
+
 ## Needs
 
 - Linux with a framebuffer (`/dev/fb0`) and systemd
@@ -60,7 +90,13 @@ expects. To go back to the BitLCD's own mode, flip the switch back.
 
 ## Install
 
+Two ways: straight on the box (below), or [with Docker](#install-with-docker). On a box that does nothing but the
+marquee, straight on the box is the simplest.
+
+### On the box
+
 ```sh
+sudo apt install git ffmpeg fonts-dejavu-core
 git clone https://github.com/thechefslc/mara-key.git
 cd mara-key
 sudo ART_OWNER=$USER sh scripts/install.sh      # PANEL=1920x360 by default; set it for other panel sizes
@@ -81,7 +117,32 @@ Restore brings your setup back). No internet on the box? It starts on plain test
 Open `http://<marquee>:8090/` in a browser for the web page. It is look-only until you set a password
 (`cd /opt/mara-key && sudo python3 -m marakey --set-password`); details in [docs/WEB.md](docs/WEB.md).
 
-Or try it from any machine on your network:
+### Install with Docker
+
+The image has everything in it (ffmpeg, the default art), for 64-bit ARM boards and x86 PCs. The box needs Docker with
+compose, a screen at `/dev/fb0` (`ls /dev/fb0`), and no desktop running on that screen.
+
+```sh
+mkdir mara-key && cd mara-key
+mkdir config art state uploads pack
+curl -LO https://raw.githubusercontent.com/thechefslc/mara-key/main/container/compose.yaml
+nano compose.yaml                    # set TZ to your time zone
+sudo docker compose up -d
+```
+
+Open `http://<the box>:8090/`. Your own art goes in `art/`, the settings are in `config/config.toml`. To be able to change
+things on the page, set its password:
+
+```sh
+sudo docker exec -it -u mara-key mara-key python3 -m marakey --config /etc/mara-key/config.toml --set-password
+```
+
+Update: `sudo docker compose pull && sudo docker compose up -d`. Folders, screen settings and building the image yourself:
+[docs/CONTAINER.md](docs/CONTAINER.md).
+
+### Try it
+
+From any machine on your network:
 
 ```sh
 M=http://<marquee>:8090

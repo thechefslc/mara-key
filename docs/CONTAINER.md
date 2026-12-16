@@ -57,6 +57,9 @@ art with the same name wins.
   setups), the log says which: `framebuffer /dev/fb0: 32 bits, pixel format bgra`.
 - **Which part of the screen:** `[panel]` in config.toml (`width`, `height`, `x`, `y`): a 1920x360 bar is drawn at the
   top-left of a 1920x1080 framebuffer by default.
+- **A small blinking block on the picture** is the host's text console cursor. Switch it off on the host: add
+  `vt.global_cursor_default=0` to the kernel command line (Debian: `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, then
+  `sudo update-grub`; Raspberry Pi: the end of the line in `/boot/firmware/cmdline.txt`) and reboot.
 - **Another framebuffer** (`/dev/fb1`): change both `devices:` in compose.yaml and `panel.device` in config.toml.
 - The framebuffer's group on the host doesn't matter: the container joins whatever group owns it.
 
