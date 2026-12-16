@@ -168,6 +168,27 @@ def fb_pix_fmt(device):
     return _PIX_FMT[device]
 
 
+def fb_size(device):
+    """(width, height) of the screen behind the framebuffer, None if it can't be read. Asked every time: cheap, and
+    the screen can change mode."""
+    try:
+        with open(device, "rb") as f:
+            w, h = struct.unpack("2I", fcntl.ioctl(f.fileno(), FBIOGET_VSCREENINFO, bytes(160))[:8])
+        return (w, h) if w and h else None
+    except (OSError, ValueError, struct.error):
+        return None
+
+
+def panel_problem(panel):
+    """One plain sentence when the [panel] area sticks out of the real screen, else None."""
+    size = fb_size(panel["device"])
+    if size is None or (panel["x"] + panel["width"] <= size[0] and panel["y"] + panel["height"] <= size[1]):
+        return None
+    at = f" at {panel['x']},{panel['y']}" if panel["x"] or panel["y"] else ""
+    return (f"the panel setting ({panel['width']}x{panel['height']}{at}) doesn't fit the screen ({size[0]}x{size[1]}): "
+            "part of the picture is cut off. Change the panel size (Settings tab, or [panel] in config.toml)")
+
+
 def build_graph(cfg, shot, runtime):
     p = cfg["panel"]
     parts = fit_filters(cfg["output"]["fit"], p["width"], p["height"]) + ["setsar=1"]

@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org/): while Mara Key is 0.
 middle number (0.5.0), a fix-only release the last one (0.4.1). Between releases the code says `X.Y.Z.dev0` (the next
 release). The HTTP API has its own version (`/v1`, see docs/API.md): it only grows, nothing a hook uses breaks.
 
+## 0.4.1
+
+- Fix: the text console's cursor could show as a small block on top of still pictures. `install.sh` now switches it off
+  (a small service, `mara-key-console`); for the container there's a one-line host setting (docs/CONTAINER.md).
+- Fix: a panel setting bigger than the real screen gave a cryptic ffmpeg error instead of the live view. The log and the
+  page now say what's wrong and both sizes.
+- README: how to install it with Docker, and screenshots.
+
 ## 0.4.0
 
 First public release.

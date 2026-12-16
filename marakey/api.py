@@ -30,6 +30,7 @@ from . import web
 from . import widgets as widgets_mod
 from .config import ICON_NAME
 from .library import BadName, check_name
+from .renderer import panel_problem
 
 log = logging.getLogger("marakey.api")
 MAX_BODY = 16 * 1024
@@ -981,6 +982,9 @@ class App:
 
     def _grab(self):
         pnl = self.cfg["panel"]
+        problem = panel_problem(pnl)
+        if problem:   # ffmpeg would only say "Invalid argument"
+            raise ApiError(500, "no screenshot: " + problem)
         argv = [self.cfg["output"]["ffmpeg"], "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "fbdev",
                 "-i", pnl["device"], "-frames:v", "1",
                 "-vf", f"crop={pnl['width']}:{pnl['height']}:{pnl['x']}:{pnl['y']}", "-f", "mjpeg", "-q:v", "4", "-"]

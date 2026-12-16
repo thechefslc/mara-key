@@ -1,0 +1,18 @@
+# The text console shares the screen with Mara Key: its blinking cursor would show as a small block on top of still
+# pictures. This switches the cursor off at boot. Installed and turned on by scripts/install.sh; to get the cursor back:
+# systemctl disable --now mara-key-console
+[Unit]
+Description=No text cursor on the marquee (Mara Key)
+Documentation=https://github.com/thechefslc/mara-key
+After=getty@tty1.service plymouth-quit-wait.service systemd-vconsole-setup.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# hide it on tty1, and stop the blink (a box without either file is fine)
+ExecStart=-/bin/sh -c 'printf "\\033[?25l" > /dev/tty1'
+ExecStart=-/bin/sh -c 'echo 0 > /sys/class/graphics/fbcon/cursor_blink'
+ExecStop=-/bin/sh -c 'printf "\\033[?25h" > /dev/tty1; echo 1 > /sys/class/graphics/fbcon/cursor_blink'
+
+[Install]
+WantedBy=multi-user.target

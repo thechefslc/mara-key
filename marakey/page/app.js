@@ -81,7 +81,11 @@ function liveTick() {
   liveBusy = true;
   const img = new Image();
   img.onload = () => { $("#shot").src = img.src; const ed = $("#edShot"); if (ed) ed.src = img.src; liveBusy = false; $("#shotNote").textContent = "Updated " + new Date().toLocaleTimeString([], { hour12: false }) + ". Paused while this tab is hidden."; };
-  img.onerror = () => { liveBusy = false; $("#shotNote").textContent = "Screenshot failed (is the screen on?)"; };
+  img.onerror = async () => {   // an <img> hides the reason: ask for it
+    let why = "Screenshot failed (is the screen on?)";
+    try { const r = await fetch("/v1/screenshot.jpg"); if (!r.ok) why = (await r.json()).error || why; } catch (e) { /* box away */ }
+    $("#shotNote").textContent = why; liveBusy = false;
+  };
   img.src = "/v1/screenshot.jpg?t=" + Date.now();
 }
 function liveStart() { clearInterval(liveTimer); liveTick(); liveTimer = setInterval(liveTick, LIVE_MS); }

@@ -15,7 +15,7 @@ from .library import Library, kind_of, BadName
 from .api import App, Server
 from .director import Director
 from .overlays import OverlayState
-from .renderer import Renderer, Shot, build_command, build_graph, ffmpeg_major
+from .renderer import Renderer, Shot, build_command, build_graph, ffmpeg_major, panel_problem
 
 log = logging.getLogger("marakey")
 DEFAULT_CONFIG = "/etc/mara-key/config.toml"
@@ -60,6 +60,9 @@ class Daemon:
         cfg = self.cfg
         log.info("Mara Key %s starting (panel %dx%d at %s)", __version__, cfg["panel"]["width"],
                  cfg["panel"]["height"], cfg["panel"]["device"])
+        problem = panel_problem(cfg["panel"])
+        if problem:
+            log.warning("%s", problem)
         self.director.start()
         app = App(self.director)
         if cfg["web"]["enabled"]:

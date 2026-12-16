@@ -69,6 +69,7 @@ if [ -n "$NEW_CONFIG" ]; then
       /etc/mara-key/config.toml
 fi
 install -m 644 "$SRC/systemd/mara-key.service" /etc/systemd/system/mara-key.service
+install -m 644 "$SRC/systemd/mara-key-console.service" /etc/systemd/system/mara-key-console.service
 if [ -n "${ART_OWNER:-}" ]; then   # (a FAT/exFAT disk can't change owners: then its mount options decide)
   chown -R "$ART_OWNER" "$ART" 2>/dev/null && chown "$ART_OWNER" "$PACK" 2>/dev/null || echo "note: couldn't give $ART / $PACK to $ART_OWNER"
 fi
@@ -115,6 +116,8 @@ else
   rm -f "$IMP_DROPIN"; echo "note: couldn't make $IMP for the service (a FAT disk?): imports from the page won't work"
 fi
 systemctl daemon-reload
+systemctl enable --quiet mara-key-console 2>/dev/null && systemctl restart mara-key-console ||
+  echo "note: couldn't switch off the text console's cursor (it may blink on top of still pictures)"
 # The clock: Mara Key shows it but never sets it (docs/CONFIG.md "Time"). Boxes without a battery-backed clock (Orange Pi,
 # Raspberry Pi) start at a wrong time after every power cut until NTP fixes it. SET_NTP=1 turns on systemd-timesyncd
 # without asking; NTP_SERVER=<host> picks the server (default pool.ntp.org; your router is a good pick).

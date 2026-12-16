@@ -95,6 +95,23 @@ class FramebufferFormatTests(unittest.TestCase):
         self.assertEqual(self.fmt(16, 11, 5, 0), "rgb565")    # 16-bit Pi setups
         self.assertEqual(self.fmt(8, 0, 0, 0), "bgra")        # unknown: the old default
 
+    def problem(self, screen, **panel):
+        import struct
+        from unittest import mock
+        from marakey import renderer
+        with tempfile.NamedTemporaryFile() as f, \
+                mock.patch.object(renderer.fcntl, "ioctl", return_value=struct.pack("2I", *screen) + bytes(152)):
+            return renderer.panel_problem({"device": f.name, "width": 1920, "height": 360, "x": 0, "y": 0, **panel})
+
+    def test_panel_bigger_than_the_screen(self):
+        self.assertIsNone(self.problem((1920, 1080)))
+        self.assertIsNone(self.problem((1920, 360)))
+        self.assertIsNone(self.problem((1280, 800), width=1280))
+        self.assertIn("(1920x360) doesn't fit the screen (1280x800)", self.problem((1280, 800)))
+        self.assertIn("at 0,800", self.problem((1920, 1080), y=800))
+        from marakey.renderer import panel_problem
+        self.assertIsNone(panel_problem({"device": "/nonexistent/fb9", "width": 1, "height": 1, "x": 0, "y": 0}))
+
     def test_no_device(self):
         from marakey.renderer import fb_pix_fmt
         self.assertEqual(fb_pix_fmt("/nonexistent/fb9"), "bgra")
